@@ -495,7 +495,7 @@ html{scroll-padding-top:120px}
 <script>
 const CFG = {"key": "app", "all": [{"key": "jongno", "store": "종로", "corp": "주식회사 최우영스시야종로점", "ceo": "고선애", "addr": "서울특별시 종로구 종로5길 7, 지하1층 104호(청진동)", "place": "서울특별시 종로구 종로5길 7 지하 1층 (주) 최우영스시야종로점 (타워8 빌딩)"}, {"key": "guro", "store": "구로", "corp": "주식회사 최우영스시", "ceo": "최우영", "addr": "서울특별시 구로구 디지털로 288, 지1층 비118호(구로동, 대륭포스트타워1차)", "place": "서울특별시 구로구 디지털로 288 B118호(대륭포스트타워1차)"}, {"key": "yeouido", "store": "여의도", "corp": "주식회사 최우영스시야", "ceo": "고선애", "addr": "서울특별시 영등포구 의사당대로 97, 지하1층 아케이드1호(여의도동, 교보증권빌딩)", "place": "서울특별시 영등포구 의사당대로 97,(여의도동,교보증권)지하1층 아케이드1호"}, {"key": "susan", "store": "영등포", "corp": "주식회사 최우영수산", "ceo": "고선애", "addr": "서울특별시 영등포구 영등포로 161(당산동1가)", "place": "서울특별시 영등포구 영등포로 161(당산동1가)"}, {"key": "gasan", "store": "가산", "corp": "주식회사 최우영고기야", "ceo": "최우영", "addr": "서울특별시 금천구 벚꽃로 298, 비137호(가산동, 대륭포스트타워6차)", "place": "서울특별시 금천구 벚꽃로 298, 비137 대륭포스트타워6차"}]};
 const PW_HASH = 'b7e307660e1611cb42bcb28e4bb4a6465ccb5ec2e028ca4be8b84e8787929a38';
-const VERSION = 'v40 (폰 저장)';
+const VERSION = 'v41 (폰 저장)';
 const LSK = 'cwLabor_';
 const $ = id => document.getElementById(id);
 const esc = s => String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -599,7 +599,7 @@ async function drawDoc(doc, sealSrc){ const K=corpOf(doc.corpKey); sealSrc = doc
   y+=lh+12;
   c.fillText('(근로자)', lx, y); field('주    소 :', doc.empAddr||''); field('연 락 처 :', fmtTel(doc.empTel));
   c.fillText('성    명 :', lx+130, y); const en=doc.empName?spaced(doc.empName):'            '; c.fillText(en, vx, y); const ex=vx+Math.max(c.measureText(en).width,150)+40; c.fillText('(서명)', ex, y);
-  const sig=await loadImg(doc.signature); if(sig){ const hh=96, r=Math.min(hh/sig.height, 300/sig.width); c.drawImage(sig, ex+c.measureText('(서명)').width/2-sig.width*r/2, y-10-sig.height*r/2, sig.width*r, sig.height*r); }
+  const sig=await loadImg(doc.signature); if(sig){ const hh=48, r=Math.min(hh/sig.height, 150/sig.width); c.drawImage(sig, ex+c.measureText('(서명)').width/2-sig.width*r/2, y-10-sig.height*r/2, sig.width*r, sig.height*r); }
   y+=lh;
   if(doc.issueSig){ /* 종이 교부 수령 확인 */
     const by=H-96; c.strokeStyle='#999'; c.lineWidth=1; c.strokeRect(ML,by,MR-ML,56); font(19); c.fillStyle='#333';
