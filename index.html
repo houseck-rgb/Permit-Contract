@@ -444,6 +444,7 @@ html{scroll-padding-top:120px}
 .sb button.dl{color:#a63a1f}
 .alert{background:#fff1de;border:1.5px solid #ad551c;border-radius:5px;padding:12px 14px;margin:10px 0 0;color:#7a3b12;font-size:13px;line-height:1.6}
 .bkb label input{display:none}
+.use{margin:2px 4px 10px!important;font-size:12px!important;color:#8f775a!important;line-height:1.6}.use b{color:#563c27}.use span{color:#a58a67;font-size:11px}.use.warn{color:#a63a1f!important;font-weight:700}
 .bkb.plain button:first-child{background:#fffaf0;border-color:#dcc9a8;color:#563c27}.bkb.plain button:first-child span{color:#9b8469}
 .hbtn i{font-style:normal}
 #padWrap .pbox,#pwWrap .pbox{border-radius:6px;background:linear-gradient(135deg,#fff8eb,#efe0c6);border:1px solid #c6a574}
@@ -494,7 +495,7 @@ html{scroll-padding-top:120px}
 <script>
 const CFG = {"key": "app", "all": [{"key": "jongno", "store": "종로", "corp": "주식회사 최우영스시야종로점", "ceo": "고선애", "addr": "서울특별시 종로구 종로5길 7, 지하1층 104호(청진동)", "place": "서울특별시 종로구 종로5길 7 지하 1층 (주) 최우영스시야종로점 (타워8 빌딩)"}, {"key": "guro", "store": "구로", "corp": "주식회사 최우영스시", "ceo": "최우영", "addr": "서울특별시 구로구 디지털로 288, 지1층 비118호(구로동, 대륭포스트타워1차)", "place": "서울특별시 구로구 디지털로 288 B118호(대륭포스트타워1차)"}, {"key": "yeouido", "store": "여의도", "corp": "주식회사 최우영스시야", "ceo": "고선애", "addr": "서울특별시 영등포구 의사당대로 97, 지하1층 아케이드1호(여의도동, 교보증권빌딩)", "place": "서울특별시 영등포구 의사당대로 97,(여의도동,교보증권)지하1층 아케이드1호"}, {"key": "susan", "store": "영등포", "corp": "주식회사 최우영수산", "ceo": "고선애", "addr": "서울특별시 영등포구 영등포로 161(당산동1가)", "place": "서울특별시 영등포구 영등포로 161(당산동1가)"}, {"key": "gasan", "store": "가산", "corp": "주식회사 최우영고기야", "ceo": "최우영", "addr": "서울특별시 금천구 벚꽃로 298, 비137호(가산동, 대륭포스트타워6차)", "place": "서울특별시 금천구 벚꽃로 298, 비137 대륭포스트타워6차"}]};
 const PW_HASH = 'b7e307660e1611cb42bcb28e4bb4a6465ccb5ec2e028ca4be8b84e8787929a38';
-const VERSION = 'v39 (폰 저장)';
+const VERSION = 'v40 (폰 저장)';
 const LSK = 'cwLabor_';
 const $ = id => document.getElementById(id);
 const esc = s => String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -529,7 +530,7 @@ const W=1240, H=1754, ML=100, MR=1140;
 const FF='"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR",sans-serif';
 function loadImg(src){ return new Promise(res=>{ if(!src) return res(null); const i=new Image(); i.onload=()=>res(i); i.onerror=()=>res(null); i.src=src; }); }
 const corpOf=k=>CFG.all.find(c=>c.key===k)||CFG;
-async function drawDoc(doc, sealSrc){ const K=corpOf(doc.corpKey); sealSrc = doc.signedAt ? (doc.sealImg||'') : sealOf(K.key);
+async function drawDoc(doc, sealSrc){ const K=corpOf(doc.corpKey); sealSrc = doc.signedAt ? (doc.sealImg||(doc.sealRef&&LIB[doc.sealRef])||'') : sealOf(K.key);
   const cv=document.createElement('canvas'); cv.width=W; cv.height=H; const c=cv.getContext('2d');
   c.fillStyle='#fff'; c.fillRect(0,0,W,H); c.fillStyle='#111'; c.textBaseline='alphabetic';
   const font=(sz,b)=>c.font=(b?'bold ':'')+sz+'px '+FF;
@@ -708,14 +709,19 @@ function unzip(buf){ const v=new DataView(buf), u=new Uint8Array(buf), dec=new T
   return files; }
 
 /* ---------- 이 폰 안에 저장 (IndexedDB) ---------- */
-let idb=null, DOCS={}, SEALS={}, META={};
-function openIDB(){ return new Promise((ok,no)=>{ const r=indexedDB.open('cwLaborContracts',1); r.onupgradeneeded=()=>{ const d=r.result; d.createObjectStore('docs',{keyPath:'id'}); d.createObjectStore('seals',{keyPath:'key'}); d.createObjectStore('meta',{keyPath:'k'}); }; r.onsuccess=()=>{ idb=r.result; ok(); }; r.onerror=()=>no(r.error); }); }
+let idb=null, DOCS={}, SEALS={}, META={}, LIB={};
+function openIDB(){ return new Promise((ok,no)=>{ const r=indexedDB.open('cwLaborContracts',2); r.onupgradeneeded=()=>{ const d=r.result, has=n=>d.objectStoreNames.contains(n); if(!has('docs')) d.createObjectStore('docs',{keyPath:'id'}); if(!has('seals')) d.createObjectStore('seals',{keyPath:'key'}); if(!has('meta')) d.createObjectStore('meta',{keyPath:'k'}); if(!has('sealLib')) d.createObjectStore('sealLib',{keyPath:'id'}); }; r.onsuccess=()=>{ idb=r.result; ok(); }; r.onerror=()=>no(r.error); }); }
 function tx(store,mode,fn){ return new Promise((ok,no)=>{ const t=idb.transaction(store,mode), s=t.objectStore(store), r=fn(s); t.oncomplete=()=>ok(r&&r.result); t.onerror=()=>no(t.error); t.onabort=()=>no(t.error); }); }
 async function loadAll(){
   (await tx('docs','readonly',s=>s.getAll())||[]).forEach(d=>DOCS[d.id]=d);
   (await tx('seals','readonly',s=>s.getAll())||[]).forEach(x=>SEALS[x.key]=x.img);
   (await tx('meta','readonly',s=>s.getAll())||[]).forEach(x=>META[x.k]=x.v);
+  (await tx('sealLib','readonly',s=>s.getAll())||[]).forEach(x=>LIB[x.id]=x.img);
 }
+/* 직인은 보관함에 한 장만: 계약서에는 "어느 직인인지" 번호만 저장 */
+async function sealToLib(corpKey,img){ if(!img) return ''; const id=corpKey+'_'+sha256(img).slice(0,12); if(!LIB[id]){ LIB[id]=img; await tx('sealLib','readwrite',s=>s.put({id,corpKey,img,at:Date.now()})); } return id; }
+async function slimDoc(d){ if(d&&d.sealImg){ d.sealRef=await sealToLib(d.corpKey,d.sealImg); delete d.sealImg; } return d; }
+async function migrateSeals(){ let n=0; for(const id in DOCS){ const d=DOCS[id]; if(d.sealImg){ await slimDoc(d); await tx('docs','readwrite',s=>s.put(JSON.parse(JSON.stringify(d)))); n++; } } return n; }
 async function saveDoc(d){ DOCS[d.id]=d; try{ await tx('docs','readwrite',s=>s.put(JSON.parse(JSON.stringify(d)))); }catch(e){ alert('저장하지 못했어요. 폰 저장 공간을 확인해 주세요.\n('+e+')'); throw e; } }
 async function delDoc(id){ delete DOCS[id]; await tx('docs','readwrite',s=>s.delete(id)); }
 async function setMeta(k,v){ META[k]=v; await tx('meta','readwrite',s=>s.put({k,v})); }
@@ -947,6 +953,7 @@ function renderHome(){
   <div class="lbl">${sp('백업 · 기기 간 이동')}</div>
   <div class="card bk">
     <p class="${old?'warn':''}">서명 완료 ${S.length}건 · 대기 ${nWait}건 · 종이 미교부 ${nPaper}건<br>마지막 백업 ${lbt}${old?' · 백업해 두세요!':''}</p>
+    <p id="usage" class="use">사용량 계산 중…</p>
     <div class="bkb">
       <button id="bk"><b>백업 파일 보내기</b><span>${nBk?`새로 ${nBk}건 · `:''}카톡·드라이브로</span></button>
       <button id="pdfs"><b>새 PDF 보내기</b><span>${nPdf?nPdf+'건 · 앱 없이 열람':'보낼 PDF 없음'}</span></button>
@@ -967,6 +974,7 @@ function renderHome(){
   $('bk').onclick=fullBackup; $('pdfs').onclick=()=>sendPdfs(S.filter(d=>!d.pdfAt)); $('bkFile').onchange=e=>importBackup(e);
   $('goSeal').onclick=()=>{ mode='seals'; render(); scrollTo(0,0); }; $('pdfAll').onclick=()=>pdfZip(S,'전체');
   $('help').onclick=()=>alert('백업 방법\n\n① 백업 파일 보내기: 계약서·서명·직인이 모두 든 파일 1개를 만듭니다. 카카오톡 "나와의 채팅", 구글드라이브, 메일 등 다른 기기로 보내 두세요. 새 폰에서는 이 앱을 열고 "백업 불러오기"로 그 파일을 고르면 그대로 돌아옵니다.\n\n② 새 PDF 보내기: 서명된 계약서를 PDF로 보냅니다. 앱 없이 바로 열어 볼 수 있는 원본입니다. 컴퓨터의 "근로계약서" 폴더에 모아 두세요.\n\n계약서를 받을 때마다 두 가지를 보내 두면 안전합니다. 근로계약서는 3년 보관해야 합니다.');
+  showUsage();
   const showRes=()=>{ const q=normName(arcQ), res=$('qRes'); if(!q){ res.innerHTML=''; res.style.display='none'; return; } res.style.display='';
     const qd=arcQ.replace(/\D/g,''); const L=C.filter(d=>normName(d.empName).includes(q)||(qd.length>=3&&String(d.empTel||'').replace(/\D/g,'').includes(qd))).sort((a,b)=>(b.signedAt||b.createdAt)-(a.signedAt||a.createdAt));
     res.innerHTML=L.length?L.map(itemHTML).join(''):'<div class="empty">검색 결과가 없어요</div>'; bindItems(res); };
@@ -1049,6 +1057,17 @@ async function printDoc(){ const cv=await drawDoc(cur,''); $('printArea').innerH
 function fileName(d,ext){ const t=new Date(d.signedAt||Date.now()); return `근로계약서_${corpOf(d.corpKey).store}_${(d.empName||'').replace(/\s/g,'')}_${isoOf(t)}.${ext}`; }
 function dl(blob,name){ const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); }
 
+/* ---------- 사용량 ---------- */
+const mb=n=>n>=1048576?(n/1048576).toFixed(1)+'MB':Math.max(1,Math.round(n/1024))+'KB';
+async function showUsage(){
+  const el=$('usage'); if(!el) return;
+  const dsz=JSON.stringify(Object.values(DOCS)).length, lsz=JSON.stringify(LIB).length+JSON.stringify(SEALS).length, n=Object.keys(DOCS).length;
+  let free=null, used=null; try{ if(navigator.storage&&navigator.storage.estimate){ const e=await navigator.storage.estimate(); free=e.quota-e.usage; used=e.usage; } }catch(e){}
+  const low=free!==null&&free<100*1048576;
+  if(!$('usage')) return;
+  el.className='use'+(low?' warn':'');
+  el.innerHTML=`<b>이 폰 사용량</b> 계약서 ${n}건 ${mb(dsz)} · 직인 ${mb(lsz)}`+(free!==null?` · 남은 공간 ${mb(free)}`:'')+(low?'<br>⚠ 폰 저장 공간이 얼마 남지 않았어요. 백업 파일을 보내 두고 폰 사진·동영상을 정리해 주세요.':`<br><span>1년 200건 기준 약 ${mb(200*(n?dsz/n:12000))}</span>`);
+}
 /* ---------- 백업 ---------- */
 async function shareOrSave(files, title){
   try{ if(navigator.canShare && navigator.canShare({files})){ await navigator.share({files, title}); return 'shared'; } }catch(e){ if(e.name==='AbortError') return 'cancel'; }
@@ -1068,7 +1087,7 @@ async function sendPdfs(list){
 }
 async function fullBackup(){
   const S=signed(), W=contracts().filter(d=>!d.signedAt), t=Date.now();
-  const data={app:'cwLaborContracts',version:VERSION,savedAt:t,docs:[...S,...W].map(d=>d.signedAt?Object.assign({},d,{backupAt:d.backupAt||t}):d),seals:SEALS};
+  const data={app:'cwLaborContracts',version:VERSION,savedAt:t,docs:[...S,...W].map(d=>d.signedAt?Object.assign({},d,{backupAt:d.backupAt||t}):d),seals:SEALS,sealLib:LIB};
   const name=`근로계약서_전체백업_${isoOf(t)}_${S.length}건.json`;
   const f=new File([JSON.stringify(data)], name, {type:'application/json'});
   const r=await shareOrSave([f], name);
@@ -1087,7 +1106,8 @@ async function importBackup(e){ const f=e.target.files[0]; e.target.value=''; if
   try{ const buf=await f.arrayBuffer(); let txt;
     if(/\.zip$/i.test(f.name)){ const j=unzip(buf).find(x=>/\.json$/i.test(x.name)); if(!j) throw 0; txt=new TextDecoder().decode(j.data); } else txt=new TextDecoder().decode(buf);
     const data=JSON.parse(txt), docs=(data.docs||[]).filter(d=>d&&d.type==='contract'&&d.id); let add=0, upd=0;
-    for(const d of docs){ const old=DOCS[d.id]; if(!old){ add++; await saveDoc(d); } else if(d.signedAt && (!old.signedAt || (d.issuedAt&&!old.issuedAt))){ upd++; await saveDoc(Object.assign({},old,d)); } }
+    for(const id in (data.sealLib||{})) if(!LIB[id]){ LIB[id]=data.sealLib[id]; await tx('sealLib','readwrite',s=>s.put({id,corpKey:id.split('_')[0],img:data.sealLib[id],at:Date.now()})); }
+    for(const d0 of docs){ const d=await slimDoc(d0); const old=DOCS[d.id]; if(!old){ add++; await saveDoc(d); } else if(d.signedAt && (!old.signedAt || (d.issuedAt&&!old.issuedAt))){ upd++; await saveDoc(Object.assign({},old,d)); } }
     let ns=0; for(const k in (data.seals||{})) if(!SEALS[k]){ ns++; SEALS[k]=data.seals[k]; await tx('seals','readwrite',s=>s.put({key:k,img:data.seals[k]})); }
     alert(`백업 파일에서 계약서 ${add}건을 되살렸어요.${upd?`\n${upd}건은 최신 내용으로 바꿨어요.`:''}${ns?`\n직인 ${ns}개도 되살렸어요.`:''}${docs.length-add-upd?`\n(${docs.length-add-upd}건은 이미 있음)`:''}`); render();
   }catch(err){ alert('백업 파일을 읽지 못했어요. 이 앱에서 보낸 "근로계약서_전체백업_….json" 파일을 골라 주세요.'); } }
@@ -1113,7 +1133,7 @@ $('padSave').onclick=async()=>{
   o.getContext('2d').drawImage(pad,x0,y0,x1-x0,y1-y0,0,0,o.width,o.height);
   const img=o.toDataURL('image/png'); $('padWrap').classList.remove('on');
   if(padFor==='receipt'){ cur=Object.assign({},DOCS[cur.id],{issueSig:img,issuedAt:Date.now(),pdfAt:0,backupAt:0}); await saveDoc(cur); lastSigned=cur.id; mode='received'; render(); return; }
-  cur=Object.assign({},cur,{signature:img,signedAt:Date.now(),status:'done'}); const sl=sealOf(cur.corpKey); if(sl) cur.sealImg=sl;
+  cur=Object.assign({},cur,{signature:img,signedAt:Date.now(),status:'done'}); const sl=sealOf(cur.corpKey); if(sl) cur.sealRef=await sealToLib(cur.corpKey,sl);
   await saveDoc(cur); lastSigned=cur.id; mode='signed'; render(); scrollTo(0,0);
 };
 
@@ -1121,6 +1141,7 @@ $('padSave').onclick=async()=>{
 (async()=>{
   try{ await openIDB(); await loadAll(); }catch(e){ $('app').innerHTML='<div class="card"><p class="warn">이 브라우저에서는 저장이 안 됩니다. 크롬이나 사파리로 열어 주세요.</p></div>'; return; }
   for(const k in DEF_SEALS){ if(!SEALS[k] && !META['defSeal_'+k]){ SEALS[k]=DEF_SEALS[k]; try{ await tx('seals','readwrite',st=>st.put({key:k,img:DEF_SEALS[k]})); await setMeta('defSeal_'+k,1); }catch(e){} } }
+  try{ await migrateSeals(); }catch(e){}
   try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persist(); }catch(e){}
   if(lsGet('trustUntil',0)>Date.now() && !lsGet('handoff',0)){ isAdmin=true; mode='admin'; }
   render();
