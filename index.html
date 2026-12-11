@@ -494,7 +494,7 @@ html{scroll-padding-top:120px}
 <script>
 const CFG = {"key": "app", "all": [{"key": "jongno", "store": "종로", "corp": "주식회사 최우영스시야종로점", "ceo": "고선애", "addr": "서울특별시 종로구 종로5길 7, 지하1층 104호(청진동)", "place": "서울특별시 종로구 종로5길 7 지하 1층 (주) 최우영스시야종로점 (타워8 빌딩)"}, {"key": "guro", "store": "구로", "corp": "주식회사 최우영스시", "ceo": "최우영", "addr": "서울특별시 구로구 디지털로 288, 지1층 비118호(구로동, 대륭포스트타워1차)", "place": "서울특별시 구로구 디지털로 288 B118호(대륭포스트타워1차)"}, {"key": "yeouido", "store": "여의도", "corp": "주식회사 최우영스시야", "ceo": "고선애", "addr": "서울특별시 영등포구 의사당대로 97, 지하1층 아케이드1호(여의도동, 교보증권빌딩)", "place": "서울특별시 영등포구 의사당대로 97,(여의도동,교보증권)지하1층 아케이드1호"}, {"key": "susan", "store": "영등포", "corp": "주식회사 최우영수산", "ceo": "고선애", "addr": "서울특별시 영등포구 영등포로 161(당산동1가)", "place": "서울특별시 영등포구 영등포로 161(당산동1가)"}, {"key": "gasan", "store": "가산", "corp": "주식회사 최우영고기야", "ceo": "최우영", "addr": "서울특별시 금천구 벚꽃로 298, 비137호(가산동, 대륭포스트타워6차)", "place": "서울특별시 금천구 벚꽃로 298, 비137 대륭포스트타워6차"}]};
 const PW_HASH = 'b7e307660e1611cb42bcb28e4bb4a6465ccb5ec2e028ca4be8b84e8787929a38';
-const VERSION = 'v34 (폰 저장)';
+const VERSION = 'v35 (폰 저장)';
 const LSK = 'cwLabor_';
 const $ = id => document.getElementById(id);
 const esc = s => String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -548,7 +548,7 @@ async function drawDoc(doc, sealSrc){ const K=corpOf(doc.corpKey); sealSrc = doc
   const item=(t)=>{ font(24); wrap(t,ML,MR-ML,38); };
   const sub=(t,ind=30)=>{ font(23); wrap(t,ML+ind,MR-ML-ind,36); };
   const note=(t,ind=30)=>{ font(19); c.fillStyle='#444'; wrap(t,ML+ind,MR-ML-ind,29); c.fillStyle='#111'; };
-  item('1. 근로개시일 : ' + (doc.start ? kDate(doc.start) : ''));
+  item('1. 근로개시일 : ' + (doc.start ? kDate(doc.start) : '') + (doc.start&&doc.end ? ' ~ ' + kDate(doc.end) : ''));
   note('※ 근로계약기간을 정하는 경우에는 “202  년  월  일부터 20  년  월  일까지” 등으로 기재',30); y+=4;
   item('2. 근무장소 : ' + doc.place);
   item('3. 업무의 내용 : ' + doc.job);
@@ -726,13 +726,13 @@ async function setSeal(k,v){ if(v){ SEALS[k]=v; await tx('seals','readwrite',s=>
 function blankDoc(k){
   const K=corpOf(k||lsGet('corp',CFG.all[0].key));
   return { id:uid(), type:'contract', corpKey:K.key, createdAt:Date.now(), status:'draft',
-    empName:'', empAddr:'', empTel:'', start:'', job:'Kitchen Assistance', place:K.place,
+    empName:'', empAddr:'', empTel:'', start:'', end:'', job:'Kitchen Assistance', place:K.place,
     days:[0,1,2,3,4,5].map(i=>i<3?{d:'',h:'8시간',s:'10시',e:'20시',b:'15시-17시'}:{d:'',h:'',s:'',e:'',b:'-'}),
     holiday:'', wageType:'월', wage:'310만원', bonusYes:false, bonus:'', otherYes:false, other:'', otRate:'30%',
     payDay:'25', payBank:true, ins:{emp:false,ind:true,pen:false,hea:true}, contractDate:today(),
     signature:'', signedAt:0 };
 }
-const DRAFT_SKIP=['ins','id','createdAt','signature','signedAt','status','empName','empAddr','empTel','start','contractDate','corpKey','place','sealImg','issuedAt','issueSig','backupAt','pdfAt'];
+const DRAFT_SKIP=['end','ins','id','createdAt','signature','signedAt','status','empName','empAddr','empTel','start','contractDate','corpKey','place','sealImg','issuedAt','issueSig','backupAt','pdfAt'];
 
 /* ---------- 상태 ---------- */
 let mode='lock', isAdmin=false, cur=null, lastSigned=null;
@@ -814,6 +814,9 @@ function renderEdit(){
   <div class="card">
     <div class="row"><label for="f_cd">계약일</label><input type="date" id="f_cd" data-f="contractDate" value="${esc(d.contractDate)}"></div>
     <div class="row"><label for="f_st">근로개시일</label><input type="date" id="f_st" data-f="start" value="${esc(d.start)}"></div>
+    <div class="row"><label for="f_en">종료일</label><input type="date" id="f_en" data-f="end" value="${esc(d.end||'')}"></div>
+    <div class="blk" style="padding-top:4px"><div class="pills" id="endQ"><button type="button" class="pill" data-m="3">3개월</button><button type="button" class="pill" data-m="6">6개월</button><button type="button" class="pill" data-m="12">1년</button><button type="button" class="pill" data-m="0">종료일 없음</button></div>
+      <p class="note">계약서에 "${esc(d.start?kDate(d.start):'시작일')} ~ ${esc(d.end?kDate(d.end):'종료일')}"로 찍힙니다. 종료일이 없으면 시작일만 나옵니다.</p></div>
     <div class="row"><label for="f_pl">근무장소</label><input id="f_pl" data-f="place" value="${esc(d.place)}"></div>
     <div class="blk"><h4>업무의 내용</h4>${pills('job',[['Kitchen Assistance','Kitchen Assistance'],['Hall Assistance','Hall Assistance']])}</div>
   </div>
@@ -845,14 +848,17 @@ function renderEdit(){
   const persist=()=>{ const r={}; for(const k in cur) if(!DRAFT_SKIP.includes(k)) r[k]=cur[k]; lsSet('draft',r); refreshPreview(); };
   $('corpP').onclick=e=>{ const b=e.target.closest('[data-corp]'); if(!b) return; const K=corpOf(b.dataset.corp); cur.corpKey=K.key; cur.place=K.place; lsSet('corp',K.key); setHead(); renderEdit(); };
   document.querySelectorAll('[data-pf]').forEach(g=>g.onclick=e=>{ const b=e.target.closest('.pill'); if(!b) return; const f=g.dataset.pf; let v=b.dataset.v; if(['bonusYes','otherYes','payBank'].includes(f)) v=v==='true'; else if(f==='holiday' && cur.holiday===v) v=''; cur[f]=v; persist(); if(['bonusYes','otherYes'].includes(f)) renderEdit(); else g.querySelectorAll('.pill').forEach(x=>x.classList.toggle('on',String(cur[f])===x.dataset.v)); });
-  document.querySelectorAll('[data-f]').forEach(el=>el.oninput=el.onchange=()=>{ cur[el.dataset.f]=el.value; persist(); });
+  document.querySelectorAll('[data-f]').forEach(el=>el.oninput=el.onchange=()=>{ cur[el.dataset.f]=el.value; persist(); if(el.dataset.f==='start'||el.dataset.f==='end'){ const n=document.querySelector('#endQ+.note'); if(n) n.textContent=`계약서에 "${cur.start?kDate(cur.start):'시작일'} ~ ${cur.end?kDate(cur.end):'종료일'}"로 찍힙니다. 종료일이 없으면 시작일만 나옵니다.`; } });
+  $('endQ').onclick=e=>{ const b=e.target.closest('[data-m]'); if(!b) return; const m=+b.dataset.m;
+    if(!m){ cur.end=''; } else { if(!cur.start){ alert('근로개시일을 먼저 골라 주세요.'); return; } const [y,mo,dd]=cur.start.split('-').map(Number); const t=new Date(y,mo-1+m,dd); t.setDate(t.getDate()-1); cur.end=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0'); }
+    persist(); const y0=scrollY; renderEdit(); scrollTo(0,y0); };
   document.querySelectorAll('[data-day]').forEach(el=>el.oninput=el.onchange=()=>{ const [i,f]=el.dataset.day.split('.'); cur.days[+i][f]=el.value; persist(); });
   document.querySelectorAll('[data-ins]').forEach(el=>{ const t=()=>{ cur.ins[el.dataset.ins]=!cur.ins[el.dataset.ins]; el.classList.toggle('on',cur.ins[el.dataset.ins]); persist(); }; el.onclick=t; el.onkeydown=e=>{ if(e.key===' '||e.key==='Enter'){ e.preventDefault(); t(); } }; });
   refreshPreview();
 }
 function ready(){
   if(!cur.empName.trim()){ alert('근로자 성명을 먼저 적어 주세요.'); return false; }
-  const miss=[]; if(!cur.start) miss.push('근로개시일'); if(!cur.days.some(x=>x.d)) miss.push('근로일 요일 (표 맨 윗줄)'); if(!cur.holiday) miss.push('주휴일');
+  const miss=[]; if(!cur.start) miss.push('근로개시일'); if(cur.end&&cur.start&&cur.end<=cur.start){ alert('종료일이 근로개시일보다 앞이에요. 다시 골라 주세요.'); return false; } if(!cur.days.some(x=>x.d)) miss.push('근로일 요일 (표 맨 윗줄)'); if(!cur.holiday) miss.push('주휴일');
   if(!String(cur.wage||'').trim()) miss.push('임금'); if(!String(cur.payDay||'').trim()) miss.push('임금지급일');
   if(miss.length){ alert('계약서에 꼭 들어가야 할 칸이 비어 있어요.\n\n· '+miss.join('\n· ')+'\n\n채운 뒤 다시 눌러 주세요.'); return false; }
   const noDay=cur.days.map((x,i)=>(!x.d&&(x.h||x.s||x.e))?i+1:0).filter(Boolean); if(noDay.length){ alert(`표 ${noDay.join('·')}번 칸에 근로시간은 있는데 요일이 없어요.\n요일을 고르거나 그 칸의 시간을 지워 주세요.`); return false; }
